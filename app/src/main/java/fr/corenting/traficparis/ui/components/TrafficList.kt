@@ -58,10 +58,17 @@ fun TrafficList(
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val response = (uiState as? TrafficUiState.Success)?.response
+    val incidents = remember(response, filters) {
+        response?.let { mapAndFilter(it.linesWithIncidents, LineState.INCIDENT, filters) } ?: emptyList()
+    }
+    val works = remember(response, filters) {
+        response?.let { mapAndFilter(it.linesWithWork, LineState.WORK, filters) } ?: emptyList()
+    }
+
     PullToRefreshBox(
         isRefreshing = isRefreshing,
-        onRefresh = onRefresh,
-        enabled = uiState !is TrafficUiState.Loading,
+        onRefresh = { if (uiState !is TrafficUiState.Loading) onRefresh() },
         modifier = modifier.fillMaxSize(),
     ) {
         // PullToRefreshBox only detects the pull gesture on scrollable content,
@@ -89,14 +96,6 @@ fun TrafficList(
                 }
 
                 is TrafficUiState.Success -> {
-                    val response = uiState.response
-                    val incidents = remember(response, filters) {
-                        mapAndFilter(response.linesWithIncidents, LineState.INCIDENT, filters)
-                    }
-                    val works = remember(response, filters) {
-                        mapAndFilter(response.linesWithWork, LineState.WORK, filters)
-                    }
-
                     // Issues section (always shown)
                     item(key = "header_issues") {
                         SectionHeader(
