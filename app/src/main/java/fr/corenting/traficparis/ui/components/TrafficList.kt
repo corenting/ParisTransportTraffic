@@ -1,8 +1,6 @@
 package fr.corenting.traficparis.ui.components
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -63,37 +61,42 @@ fun TrafficList(
     PullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
+        enabled = uiState !is TrafficUiState.Loading,
         modifier = modifier.fillMaxSize(),
     ) {
-        when (uiState) {
-            is TrafficUiState.Loading -> {
-                // PullToRefreshBox handles the indicator
-            }
-
-            is TrafficUiState.Error -> {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState()),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = stringResource(R.string.nothing_to_display),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-            }
-
-            is TrafficUiState.Success -> {
-                val response = uiState.response
-                val incidents = remember(response, filters) {
-                    mapAndFilter(response.linesWithIncidents, LineState.INCIDENT, filters)
-                }
-                val works = remember(response, filters) {
-                    mapAndFilter(response.linesWithWork, LineState.WORK, filters)
+        // PullToRefreshBox only detects the pull gesture on scrollable content,
+        // so every state is rendered inside a single LazyColumn
+        LazyColumn(Modifier.fillMaxSize()) {
+            when (uiState) {
+                is TrafficUiState.Loading -> {
+                    // PullToRefreshBox handles the indicator
                 }
 
-                LazyColumn(Modifier.fillMaxSize()) {
+                is TrafficUiState.Error -> {
+                    item(key = "error") {
+                        Box(
+                            Modifier
+                                .matchParentSize()
+                                .animateItem(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.nothing_to_display),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                    }
+                }
+
+                is TrafficUiState.Success -> {
+                    val response = uiState.response
+                    val incidents = remember(response, filters) {
+                        mapAndFilter(response.linesWithIncidents, LineState.INCIDENT, filters)
+                    }
+                    val works = remember(response, filters) {
+                        mapAndFilter(response.linesWithWork, LineState.WORK, filters)
+                    }
+
                     // Issues section (always shown)
                     item(key = "header_issues") {
                         SectionHeader(
