@@ -14,7 +14,7 @@ android {
 
     defaultConfig {
         applicationId = "fr.corenting.traficparis"
-        minSdk = 23
+        minSdk = 24
         targetSdk = 37
         versionCode = 34
         versionName = "6.0"
